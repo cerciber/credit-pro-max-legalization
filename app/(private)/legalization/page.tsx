@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Card from '@/app/components/Card';
 import Button from '@/app/components/Button';
+import { API_ROUTES } from '@/app/config/routes';
+import { api } from '@/app/lib/api';
 
 const OTP_LENGTH = 4;
 
@@ -30,6 +32,7 @@ export default function LegalizationPage(): React.ReactNode {
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const [otpTouched, setOtpTouched] = useState<boolean>(false);
   const [secondsLeft, setSecondsLeft] = useState<number>(60);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
     window.parent.postMessage({ type: 'CREDIT_FLOW_READY' }, '*');
@@ -73,8 +76,28 @@ export default function LegalizationPage(): React.ReactNode {
     }
   };
 
-  const handleContinue = (): void => {
+  const handleContinue = async (): Promise<void> => {
     setOtpTouched(true);
+    if (!isOtpComplete) {
+      return;
+    }
+
+    const otpCode = otp.join('');
+    setIsSubmitting(true);
+
+    try {
+      await api.post<{ otpCode: string }, { status: number; message: string }>(
+        API_ROUTES.otc,
+        { otpCode }
+      );
+      await api.post<Record<string, never>, { status: number; message: string }>(
+        API_ROUTES.legalization,
+        {}
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+
     router.push('/finalize?nav=false');
   };
 
@@ -160,10 +183,11 @@ export default function LegalizationPage(): React.ReactNode {
         <Button
           type="button"
           colorStyle="primary"
+          disabled={isSubmitting}
           sx={{ width: '100%' }}
           onClick={handleContinue}
         >
-          Firmar pagaré
+          {isSubmitting ? 'Procesando...' : 'Firmar pagaré'}
         </Button>
       </Box>
     </Card>

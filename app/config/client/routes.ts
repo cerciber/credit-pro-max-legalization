@@ -20,4 +20,7 @@ export const CLIENT_DEFAULT_ROUTES = {
   privateRoute: CLIENT_ROUTES_CONFIG.privateRoutes.legalization,
 };
 
-export const CLIENT_API_ROUTES = {};
+export const CLIENT_API_ROUTES = {
+  otc: '/otc',
+  legalization: '/api/legalization',
+};
